@@ -1,7 +1,8 @@
 """Plain-Language Scam Checker - Streamlit Frontend.
 
+Polished, elderly-friendly digital safety application.
 Communicates with the local FastAPI backend defined in SPEC.md.
-Uses only native Streamlit components (no custom HTML, JavaScript, or React).
+Uses strictly native Streamlit components (no custom HTML, CSS, or JavaScript).
 """
 
 from datetime import datetime
@@ -22,20 +23,6 @@ BACKEND_URL = "http://127.0.0.1:8000"
 HEALTH_TIMEOUT_SECONDS = 5
 ANALYZE_TIMEOUT_SECONDS = 30
 RECENT_TIMEOUT_SECONDS = 8
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
-ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
-ALLOWED_MIME_TYPES = {
-    "image/jpeg": "image/jpeg",
-    "image/jpg": "image/jpeg",
-    "image/png": "image/png",
-    "image/webp": "image/webp",
-}
-EXTENSION_MIME_FALLBACK = {
-    "jpg": "image/jpeg",
-    "jpeg": "image/jpeg",
-    "png": "image/png",
-    "webp": "image/webp",
-}
 
 LANGUAGE_OPTIONS = {
     "en": "English",
@@ -46,18 +33,21 @@ LANGUAGE_OPTIONS = {
 VERDICT_STYLES = {
     "SCAM": {
         "icon": "🚨",
+        "dot": "🔴",
         "en": "SCAM — Likely Fraud",
         "bn": "প্রতারণা (SCAM) — সাবধান থাকুন",
         "hi": "धोखाधड़ी (SCAM) — सावधान रहें",
     },
     "SKETCHY": {
         "icon": "⚠️",
+        "dot": "🟡",
         "en": "SKETCHY — Be Very Careful",
         "bn": "সন্দেহজনক (SKETCHY) — খুব সতর্ক থাকুন",
         "hi": "संदिग्ध (SKETCHY) — बहुत सावधान रहें",
     },
     "SAFE": {
         "icon": "✅",
+        "dot": "🟢",
         "en": "SAFE — No Obvious Scam Signs Found",
         "bn": "নিরাপদ মনে হচ্ছে (SAFE) — স্পষ্ট প্রতারণার লক্ষণ মেলেনি",
         "hi": "सुरक्षित दिख रहा है (SAFE) — कोई स्पष्ट ठगी का संकेत नहीं मिला",
@@ -101,63 +91,70 @@ UI_TEXT: dict[str, dict[str, str]] = {
     "en": {
         "title": "Plain-Language Scam Checker",
         "subtitle": (
-            "Paste a suspicious message or upload a screenshot to get a clear, "
-            "calm explanation before you reply, click, or pay."
+            "Paste any suspicious SMS, WhatsApp message, or email to get a calm, "
+            "plain-language safety check before you reply, click, or pay."
         ),
-        "privacy_note": (
-            "Privacy: Sensitive digits, phone numbers, and email addresses are masked "
-            "before saving or sharing."
+        "privacy_badge": (
+            "Privacy protected: phone numbers, emails, and 4+ digit numbers are "
+            "masked before saving or sharing."
         ),
-        "language_label": "Choose your language",
-        "status_connected": "Checker service is ready.",
+        "status_connected": "Service ready — Live safety check active.",
         "status_mock": (
-            "Demo mode (MOCK_MODE) is active: text messages are checked using built-in "
-            "safety rules. Screenshot reading requires live AI mode or pasted text."
+            "Demo mode (MOCK_MODE) is active: messages are analyzed using built-in "
+            "safety rules without live AI calls."
         ),
         "status_offline": (
             "Cannot reach the backend service at http://127.0.0.1:8000. "
             "Please start the FastAPI server and try again."
         ),
-        "input_heading": "Check a Message or Screenshot",
-        "message_label": "Paste the SMS, WhatsApp message, or email text here",
+        "input_heading": "Analyze a Message",
+        "input_caption": "Paste the full message text below. No personal details are saved unmasked.",
+        "message_label": "Suspicious message text",
         "message_placeholder": (
-            "Example: Your bank account 123456 will be blocked today. Click this link..."
+            "Example: Your bank account 123456 will be blocked today. "
+            "Click this link immediately to complete KYC..."
         ),
-        "upload_label": "Or upload a screenshot (JPEG, PNG, or WEBP, max 5 MB)",
-        "upload_preview_caption": "Uploaded screenshot preview",
-        "analyze_button": "Check This Message",
+        "analyze_button": "Analyze Message",
         "clear_button": "Clear",
-        "analyzing_spinner": "Checking calmly for warning signs...",
-        "missing_input_error": "Please paste a message or upload a screenshot before checking.",
-        "file_too_large_error": "This image is larger than 5 MB. Please upload a smaller screenshot.",
-        "unsupported_file_error": "Unsupported image type. Please upload a JPEG, PNG, or WEBP image.",
-        "results_heading": "Result",
+        "status_analyzing": "Checking message for warning signs...",
+        "status_sending": "Sending message securely to local checker...",
+        "status_done": "Safety check complete.",
+        "status_failed": "Could not complete the check.",
+        "toast_cleared": "Input and previous result cleared.",
+        "toast_audio_ready": "Audio readout is ready to play.",
+        "toast_history_refreshed": "Recent checks refreshed.",
+        "missing_input_error": "Please paste a message before clicking Analyze.",
+        "results_heading": "Safety Verdict",
         "safe_caution": (
-            "Important: No checker can guarantee a message is 100% safe. "
-            "Never share an OTP, PIN, or password, and stay alert if money or links are involved."
+            "Important: No automated checker can guarantee a message is 100% safe. "
+            "Never share an OTP, PIN, or password, and verify money or link requests directly."
         ),
         "summary_label": "Plain-Language Summary",
-        "red_flags_label": "Warning Signs (Red Flags)",
-        "no_red_flags": "No obvious warning signs were listed, but always verify before acting.",
+        "red_flags_label": "Warning Signs Found",
+        "no_red_flags": "No obvious warning signs were detected, but always double-check before acting.",
         "next_steps_label": "Your Two Next Steps",
+        "step_label": "Step {num}",
         "masked_preview_label": "Masked Preview (Safe to View & Share)",
-        "seen_count_label": "Repeat-Scam Counter",
+        "seen_count_label": "Previous Matching Checks",
         "seen_count_help": (
-            "Counts previous matching submissions stored in local history, excluding this current check."
+            "Number of earlier matching messages stored in local history, excluding this current check."
         ),
-        "seen_count_zero": "This is the first time a matching message was checked here (0 previous matches).",
-        "seen_count_one": "A matching message was checked 1 time before (excluding this check).",
-        "seen_count_many": "A matching message was checked {count} times before (excluding this check).",
-        "source_label": "Checked using",
-        "audio_label": "Listen Out Loud",
+        "seen_count_zero": "First time seen in local history (0 previous matches).",
+        "seen_count_one": "Seen 1 time before in local history (excluding this check).",
+        "seen_count_many": "Seen {count} times before in local history (excluding this check).",
+        "source_label": "Analysis Source",
+        "listen_share_heading": "Listen & Share Safely",
+        "audio_label": "Audio Readout",
+        "audio_caption": "Hear the verdict, summary, warning signs, and next steps read aloud.",
         "audio_button": "Generate Audio Readout",
         "audio_spinner": "Preparing voice readout...",
-        "audio_unavailable": "Audio readout could not be generated right now. Your written result above is still ready.",
-        "whatsapp_label": "Share Safely With Family on WhatsApp",
+        "audio_unavailable": "Audio readout is unavailable right now. Your written safety report above is unaffected.",
+        "whatsapp_label": "Share on WhatsApp",
         "whatsapp_note": (
-            "Only the masked preview and verdict are included. Your original message is never shared."
+            "Shares only the verdict, summary, next steps, and masked preview. "
+            "Your original message is never shared."
         ),
-        "whatsapp_button": "Share Masked Warning on WhatsApp",
+        "whatsapp_button": "Share Masked Warning",
         "history_heading": "Recent Masked Checks",
         "history_limit_label": "Show latest checks",
         "history_refresh": "Refresh History",
@@ -168,63 +165,70 @@ UI_TEXT: dict[str, dict[str, str]] = {
     "bn": {
         "title": "সহজ ভাষায় প্রতারণা যাচাইকারী",
         "subtitle": (
-            "কোনও সন্দেহজনক মেসেজ পেস্ট করুন বা স্ক্রিনশট আপলোড করুন। "
+            "কোনও সন্দেহজনক SMS, WhatsApp মেসেজ বা ইমেইল এখানে পেস্ট করুন। "
             "উত্তর দেওয়া, লিংকে ক্লিক করা বা টাকা পাঠানোর আগে সহজ ভাষায় বুঝে নিন।"
         ),
-        "privacy_note": (
-            "গোপনীয়তা: সংরক্ষণ বা শেয়ার করার আগে সংবেদনশীল সংখ্যা, ফোন নম্বর "
-            "এবং ইমেইল ঠিকানা ঢেকে (মাস্ক) দেওয়া হয়।"
+        "privacy_badge": (
+            "গোপনীয়তা সুরক্ষিত: সংরক্ষণ বা শেয়ার করার আগে ফোন নম্বর, ইমেইল ও "
+            "৪ বা তার বেশি সংখ্যার নম্বর মাস্ক করা হয়।"
         ),
-        "language_label": "আপনার ভাষা নির্বাচন করুন",
-        "status_connected": "যাচাইকারী পরিষেবা প্রস্তুত আছে।",
+        "status_connected": "পরিষেবা প্রস্তুত — লাইভ নিরাপত্তা যাচাই চালু আছে।",
         "status_mock": (
-            "ডেমো মোড (MOCK_MODE) চালু আছে: টেক্সট মেসেজগুলো অন্তর্নির্মিত নিরাপত্তা নিয়মে "
-            "যাচাই করা হচ্ছে। স্ক্রিনশট পড়ার জন্য লাইভ AI মোড বা পেস্ট করা টেক্সট প্রয়োজন।"
+            "ডেমো মোড (MOCK_MODE) চালু আছে: লাইভ AI ছাড়াই অন্তর্নির্মিত নিরাপত্তা নিয়মে "
+            "মেসেজ যাচাই করা হচ্ছে।"
         ),
         "status_offline": (
             "ব্যাকএন্ড পরিষেবার (http://127.0.0.1:8000) সঙ্গে সংযোগ করা যাচ্ছে না। "
             "অনুগ্রহ করে FastAPI সার্ভার চালু করে আবার চেষ্টা করুন।"
         ),
-        "input_heading": "মেসেজ বা স্ক্রিনশট যাচাই করুন",
-        "message_label": "SMS, WhatsApp মেসেজ বা ইমেইল টেক্সট এখানে পেস্ট করুন",
+        "input_heading": "মেসেজ যাচাই করুন",
+        "input_caption": "নিচে সম্পূর্ণ মেসেজটি পেস্ট করুন। কোনও ব্যক্তিগত তথ্য অ-মাস্ক অবস্থায় সংরক্ষিত হয় না।",
+        "message_label": "সন্দেহজনক মেসেজ টেক্সট",
         "message_placeholder": (
-            "উদাহরণ: আপনার ব্যাংক অ্যাকাউন্ট 123456 আজই বন্ধ হয়ে যাবে। এই লিংকে ক্লিক করুন..."
+            "উদাহরণ: আপনার ব্যাংক অ্যাকাউন্ট 123456 আজই বন্ধ হয়ে যাবে। "
+            "KYC সম্পূর্ণ করতে এই লিংকে ক্লিক করুন..."
         ),
-        "upload_label": "অথবা একটি স্ক্রিনশট আপলোড করুন (JPEG, PNG বা WEBP, সর্বোচ্চ ৫ MB)",
-        "upload_preview_caption": "আপলোড করা স্ক্রিনশটের প্রিভিউ",
-        "analyze_button": "মেসেজটি যাচাই করুন",
+        "analyze_button": "মেসেজ বিশ্লেষণ করুন",
         "clear_button": "মুছে ফেলুন",
-        "analyzing_spinner": "সতর্কতার চিহ্নগুলো যাচাই করা হচ্ছে...",
-        "missing_input_error": "যাচাই করার আগে অনুগ্রহ করে একটি মেসেজ পেস্ট করুন বা স্ক্রিনশট আপলোড করুন।",
-        "file_too_large_error": "ছবিটি ৫ MB-এর চেয়ে বড়। অনুগ্রহ করে ছোট আকারের স্ক্রিনশট আপলোড করুন।",
-        "unsupported_file_error": "অসমর্থিত ছবির ধরন। অনুগ্রহ করে JPEG, PNG বা WEBP ছবি আপলোড করুন।",
-        "results_heading": "ফলাফল",
+        "status_analyzing": "সতর্কতার লক্ষণগুলো যাচাই করা হচ্ছে...",
+        "status_sending": "স্থানীয় যাচাইকারীতে নিরাপদে পাঠানো হচ্ছে...",
+        "status_done": "নিরাপত্তা যাচাই সম্পন্ন হয়েছে।",
+        "status_failed": "যাচাই সম্পন্ন করা যায়নি।",
+        "toast_cleared": "ইনপুট ও আগের ফলাফল মুছে ফেলা হয়েছে।",
+        "toast_audio_ready": "অডিও শোনার জন্য প্রস্তুত।",
+        "toast_history_refreshed": "সাম্প্রতিক তালিকা আপডেট করা হয়েছে।",
+        "missing_input_error": "বিশ্লেষণ করার আগে অনুগ্রহ করে একটি মেসেজ পেস্ট করুন।",
+        "results_heading": "নিরাপত্তা ফলাফল",
         "safe_caution": (
             "গুরুত্বপূর্ণ: কোনও যাচাইকারীই ১০০% নিরাপত্তার নিশ্চয়তা দিতে পারে না। "
-            "কখনও OTP, PIN বা পাসওয়ার্ড শেয়ার করবেন না এবং টাকা বা লিংক থাকলে সতর্ক থাকুন।"
+            "কখনও OTP, PIN বা পাসওয়ার্ড শেয়ার করবেন না এবং টাকা বা লিংকের অনুরোধ সরাসরি যাচাই করুন।"
         ),
         "summary_label": "সহজ ভাষায় সারসংক্ষেপ",
-        "red_flags_label": "সতর্কতার লক্ষণসমূহ",
+        "red_flags_label": "পাওয়া সতর্কতার লক্ষণসমূহ",
         "no_red_flags": "কোনও স্পষ্ট সতর্কতার লক্ষণ পাওয়া যায়নি, তবে পদক্ষেপ নেওয়ার আগে যাচাই করুন।",
         "next_steps_label": "আপনার পরবর্তী দুটি করণীয়",
+        "step_label": "ধাপ {num}",
         "masked_preview_label": "মাস্ক করা প্রিভিউ (দেখা ও শেয়ার করার জন্য নিরাপদ)",
-        "seen_count_label": "পুনরাবৃত্তি প্রতারণার গণনা",
+        "seen_count_label": "আগের মিলের সংখ্যা",
         "seen_count_help": (
-            "বর্তমান যাচাই বাদ দিয়ে আগে কতবার একই ধরনের মেসেজ জমা দেওয়া হয়েছে তার সংখ্যা।"
+            "বর্তমান যাচাই বাদ দিয়ে আগে কতবার একই ধরনের মেসেজ স্থানীয় ইতিহাসে সংরক্ষিত হয়েছে।"
         ),
-        "seen_count_zero": "এই ধরনের মেসেজ এখানে প্রথমবার যাচাই করা হচ্ছে (আগে ০ বার)।",
-        "seen_count_one": "একই ধরনের মেসেজ আগে ১ বার যাচাই করা হয়েছে (এই যাচাই বাদে)।",
-        "seen_count_many": "একই ধরনের মেসেজ আগে {count} বার যাচাই করা হয়েছে (এই যাচাই বাদে)।",
-        "source_label": "যাচাইয়ের মাধ্যম",
-        "audio_label": "শুনুন",
-        "audio_button": "অডিও শুনুন",
+        "seen_count_zero": "এই ধরনের মেসেজ প্রথমবার দেখা যাচ্ছে (আগে ০ বার)।",
+        "seen_count_one": "একই ধরনের মেসেজ আগে ১ বার দেখা গেছে (এই যাচাই বাদে)।",
+        "seen_count_many": "একই ধরনের মেসেজ আগে {count} বার দেখা গেছে (এই যাচাই বাদে)।",
+        "source_label": "বিশ্লেষণের উৎস",
+        "listen_share_heading": "শুনুন ও নিরাপদে শেয়ার করুন",
+        "audio_label": "অডিও পাঠ",
+        "audio_caption": "ফলাফল, সারসংক্ষেপ, সতর্কতার লক্ষণ ও করণীয় জোরে শুনুন।",
+        "audio_button": "অডিও তৈরি করুন",
         "audio_spinner": "অডিও তৈরি করা হচ্ছে...",
-        "audio_unavailable": "এই মুহূর্তে অডিও তৈরি করা যায়নি। উপরের লিখিত ফলাফল ব্যবহার করতে পারেন।",
-        "whatsapp_label": "পরিবারের সঙ্গে WhatsApp-এ নিরাপদে শেয়ার করুন",
+        "audio_unavailable": "এই মুহূর্তে অডিও তৈরি করা যায়নি। উপরের লিখিত ফলাফল অক্ষুণ্ণ রয়েছে।",
+        "whatsapp_label": "WhatsApp-এ শেয়ার করুন",
         "whatsapp_note": (
-            "শুধুমাত্র মাস্ক করা প্রিভিউ ও ফলাফল শেয়ার হবে। আপনার মূল মেসেজ কখনও শেয়ার হবে না।"
+            "শুধুমাত্র ফলাফল, সারসংক্ষেপ, করণীয় ও মাস্ক করা প্রিভিউ শেয়ার হবে। "
+            "আপনার মূল মেসেজ কখনও শেয়ার হবে না।"
         ),
-        "whatsapp_button": "WhatsApp-এ নিরাপদ সতর্কবার্তা শেয়ার করুন",
+        "whatsapp_button": "মাস্ক করা সতর্কবার্তা শেয়ার করুন",
         "history_heading": "সাম্প্রতিক মাস্ক করা যাচাই",
         "history_limit_label": "সর্বশেষ যাচাই দেখান",
         "history_refresh": "তালিকা রিফ্রেশ করুন",
@@ -235,63 +239,70 @@ UI_TEXT: dict[str, dict[str, str]] = {
     "hi": {
         "title": "आसान भाषा में स्कैम चेकर",
         "subtitle": (
-            "कोई भी संदिग्ध मैसेज पेस्ट करें या स्क्रीनशॉट अपलोड करें। "
-            "जवाब देने, लिंक पर क्लिक करने या पैसे भेजने से पहले आसान भाषा में समझें।"
+            "कोई भी संदिग्ध SMS, WhatsApp मैसेज या ईमेल यहाँ पेस्ट करें। "
+            "जवाब देने, लिंक पर क्लिक करने या पैसे भेजने से पहले आसान भाषा में जांचें।"
         ),
-        "privacy_note": (
-            "गोपनीयता: सेव करने या शेयर करने से पहले संवेदनशील अंक, फ़ोन नंबर और "
-            "ईमेल पते छिपा (मास्क) दिए जाते हैं।"
+        "privacy_badge": (
+            "गोपनीयता सुरक्षित: सेव या शेयर करने से पहले फ़ोन नंबर, ईमेल और "
+            "4+ अंकों की संख्याएँ मास्क की जाती हैं।"
         ),
-        "language_label": "अपनी भाषा चुनें",
-        "status_connected": "चेकर सेवा तैयार है।",
+        "status_connected": "सेवा तैयार — लाइव सुरक्षा जांच चालू है।",
         "status_mock": (
-            "डेमो मोड (MOCK_MODE) चालू है: टेक्स्ट मैसेज की जांच अंतर्निर्मित सुरक्षा नियमों से "
-            "होती है। स्क्रीनशॉट पढ़ने के लिए लाइव AI मोड या पेस्ट किया हुआ टेक्स्ट ज़रूरी है।"
+            "डेमो मोड (MOCK_MODE) चालू है: लाइव AI के बिना अंतर्निर्मित सुरक्षा नियमों "
+            "से मैसेज जांचे जा रहे हैं।"
         ),
         "status_offline": (
             "बैकएंड सेवा (http://127.0.0.1:8000) से संपर्क नहीं हो पा रहा है। "
             "कृपया FastAPI सर्वर चालू करके फिर से प्रयास करें।"
         ),
-        "input_heading": "मैसेज या स्क्रीनशॉट जांचें",
-        "message_label": "SMS, WhatsApp मैसेज या ईमेल का टेक्स्ट यहाँ पेस्ट करें",
+        "input_heading": "मैसेज की जांच करें",
+        "input_caption": "नीचे पूरा मैसेज पेस्ट करें। कोई भी निजी जानकारी बिना मास्क किए सेव नहीं होती।",
+        "message_label": "संदिग्ध मैसेज टेक्स्ट",
         "message_placeholder": (
-            "उदाहरण: आपका बैंक खाता 123456 आज बंद हो जाएगा। इस लिंक पर क्लिक करें..."
+            "उदाहरण: आपका बैंक खाता 123456 आज बंद हो जाएगा। "
+            "KYC पूरा करने के लिए तुरंत इस लिंक पर क्लिक करें..."
         ),
-        "upload_label": "या एक स्क्रीनशॉट अपलोड करें (JPEG, PNG या WEBP, अधिकतम 5 MB)",
-        "upload_preview_caption": "अपलोड किए गए स्क्रीनशॉट का प्रीव्यू",
-        "analyze_button": "इस मैसेज की जांच करें",
+        "analyze_button": "मैसेज का विश्लेषण करें",
         "clear_button": "साफ़ करें",
-        "analyzing_spinner": "चेतावनी के संकेतों की शांति से जांच हो रही है...",
-        "missing_input_error": "जांच से पहले कृपया कोई मैसेज पेस्ट करें या स्क्रीनशॉट अपलोड करें।",
-        "file_too_large_error": "यह इमेज 5 MB से बड़ी है। कृपया छोटा स्क्रीनशॉट अपलोड करें।",
-        "unsupported_file_error": "असमर्थित इमेज प्रकार। कृपया JPEG, PNG या WEBP इमेज अपलोड करें।",
-        "results_heading": "परिणाम",
+        "status_analyzing": "चेतावनी के संकेतों की जांच हो रही है...",
+        "status_sending": "स्थानीय चेकर को सुरक्षित रूप से भेजा जा रहा है...",
+        "status_done": "सुरक्षा जांच पूरी हुई।",
+        "status_failed": "जांच पूरी नहीं हो सकी।",
+        "toast_cleared": "इनपुट और पिछला परिणाम साफ़ कर दिया गया।",
+        "toast_audio_ready": "ऑडियो सुनने के लिए तैयार है।",
+        "toast_history_refreshed": "हाल की जांच सूची अपडेट हो गई।",
+        "missing_input_error": "विश्लेषण से पहले कृपया कोई मैसेज पेस्ट करें।",
+        "results_heading": "सुरक्षा परिणाम",
         "safe_caution": (
-            "महत्वपूर्ण: कोई भी चेकर किसी मैसेज के 100% सुरक्षित होने की गारंटी नहीं दे सकता। "
-            "कभी भी OTP, PIN या पासवर्ड साझा न करें, और पैसे या लिंक के मामले में सतर्क रहें।"
+            "महत्वपूर्ण: कोई भी ऑटोमेटेड चेकर किसी मैसेज के 100% सुरक्षित होने की गारंटी नहीं दे सकता। "
+            "कभी भी OTP, PIN या पासवर्ड साझा न करें, और पैसे या लिंक के अनुरोध की सीधे पुष्टि करें।"
         ),
         "summary_label": "आसान भाषा में सारांश",
-        "red_flags_label": "चेतावनी के संकेत (Red Flags)",
+        "red_flags_label": "पाए गए चेतावनी संकेत",
         "no_red_flags": "कोई स्पष्ट चेतावनी संकेत नहीं मिला, लेकिन कोई भी कदम उठाने से पहले पुष्टि ज़रूर करें।",
         "next_steps_label": "आपके अगले दो कदम",
+        "step_label": "कदम {num}",
         "masked_preview_label": "मास्क किया गया प्रीव्यू (देखने और शेयर करने के लिए सुरक्षित)",
-        "seen_count_label": "दोहराए गए स्कैम की गिनती",
+        "seen_count_label": "पिछले मिलान",
         "seen_count_help": (
-            "यह संख्या बताती है कि इस जांच को छोड़कर, इससे पहले कितनी बार ऐसा ही मैसेज जांचा गया है।"
+            "इस जांच को छोड़कर, स्थानीय इतिहास में पहले कितनी बार ऐसा ही मैसेज सेव हुआ है।"
         ),
-        "seen_count_zero": "ऐसा मैसेज यहाँ पहली बार जांचा गया है (पहले 0 बार)।",
-        "seen_count_one": "ऐसा मैसेज पहले 1 बार जांचा जा चुका है (इस जांच को छोड़कर)।",
-        "seen_count_many": "ऐसा मैसेज पहले {count} बार जांचा जा चुका है (इस जांच को छोड़कर)।",
-        "source_label": "जांच का माध्यम",
-        "audio_label": "बोलकर सुनें",
-        "audio_button": "ऑडियो चलाएं",
+        "seen_count_zero": "यह मैसेज स्थानीय इतिहास में पहली बार देखा गया (पहले 0 बार)।",
+        "seen_count_one": "ऐसा मैसेज पहले 1 बार देखा जा चुका है (इस जांच को छोड़कर)।",
+        "seen_count_many": "ऐसा मैसेज पहले {count} बार देखा जा चुका है (इस जांच को छोड़कर)।",
+        "source_label": "विश्लेषण स्रोत",
+        "listen_share_heading": "सुनें और सुरक्षित शेयर करें",
+        "audio_label": "ऑडियो पाठ",
+        "audio_caption": "परिणाम, सारांश, चेतावनी संकेत और अगले कदम बोलकर सुनें।",
+        "audio_button": "ऑडियो तैयार करें",
         "audio_spinner": "ऑडियो तैयार किया जा रहा है...",
-        "audio_unavailable": "अभी ऑडियो तैयार नहीं हो सका। आप ऊपर लिखा परिणाम पढ़ सकते हैं।",
-        "whatsapp_label": "परिवार के साथ WhatsApp पर सुरक्षित शेयर करें",
+        "audio_unavailable": "अभी ऑडियो उपलब्ध नहीं है। ऊपर दी गई लिखित रिपोर्ट सुरक्षित है।",
+        "whatsapp_label": "WhatsApp पर शेयर करें",
         "whatsapp_note": (
-            "केवल मास्क किया गया प्रीव्यू और परिणाम भेजा जाएगा। आपका असली मैसेज कभी शेयर नहीं होगा।"
+            "केवल परिणाम, सारांश, अगले कदम और मास्क किया गया प्रीव्यू शेयर होगा। "
+            "आपका असली मैसेज कभी शेयर नहीं होगा।"
         ),
-        "whatsapp_button": "WhatsApp पर सुरक्षित चेतावनी शेयर करें",
+        "whatsapp_button": "मास्क की गई चेतावनी शेयर करें",
         "history_heading": "हाल की मास्क की गई जांचें",
         "history_limit_label": "हाल की जांचें दिखाएं",
         "history_refresh": "सूची रीफ़्रेश करें",
@@ -359,52 +370,25 @@ def check_backend_health() -> tuple[bool, dict[str, Any] | None, str | None]:
         return False, None, f"Could not check backend status: {exc}"
 
 
-def resolve_image_mime(uploaded_file: Any) -> str | None:
-    """Return a validated JPEG/PNG/WEBP MIME type or None if unsupported."""
-    reported_type = (getattr(uploaded_file, "type", "") or "").lower().strip()
-    if reported_type in ALLOWED_MIME_TYPES:
-        return ALLOWED_MIME_TYPES[reported_type]
-
-    filename = (getattr(uploaded_file, "name", "") or "").lower()
-    if "." in filename:
-        ext = filename.rsplit(".", 1)[-1]
-        return EXTENSION_MIME_FALLBACK.get(ext)
-    return None
-
-
 def analyze_submission(
     message: str,
     language: str,
-    uploaded_file: Any | None,
     lang_for_errors: str,
 ) -> tuple[dict[str, Any] | None, str | None]:
     """Send POST /analyze as multipart/form-data, omitting empty fields."""
-    data: dict[str, str] = {}
+    fields: list[tuple[str, tuple[None, str]]] = []
     cleaned_message = (message or "").strip()
-    if cleaned_message:
-        data["message"] = cleaned_message
-    if language in LANGUAGE_OPTIONS:
-        data["language"] = language
-
-    files: dict[str, tuple[str, bytes, str]] | None = None
-    if uploaded_file is not None:
-        file_bytes = uploaded_file.getvalue()
-        if len(file_bytes) > MAX_IMAGE_BYTES:
-            return None, t(lang_for_errors, "file_too_large_error")
-        mime_type = resolve_image_mime(uploaded_file)
-        if not mime_type:
-            return None, t(lang_for_errors, "unsupported_file_error")
-        filename = getattr(uploaded_file, "name", "screenshot.png") or "screenshot.png"
-        files = {"file": (filename, file_bytes, mime_type)}
-
-    if "message" not in data and files is None:
+    if not cleaned_message:
         return None, t(lang_for_errors, "missing_input_error")
+
+    fields.append(("message", (None, cleaned_message)))
+    if language in LANGUAGE_OPTIONS:
+        fields.append(("language", (None, language)))
 
     try:
         response = requests.post(
             f"{BACKEND_URL}/analyze",
-            data=data,
-            files=files,
+            files=fields,
             timeout=ANALYZE_TIMEOUT_SECONDS,
         )
     except requests.ConnectionError:
@@ -417,15 +401,9 @@ def analyze_submission(
     if not response.ok:
         detail = extract_error_detail(response)
         if response.status_code == 400:
-            return None, f"Please provide a message or screenshot. ({detail})"
-        if response.status_code == 413:
-            return None, f"{t(lang_for_errors, 'file_too_large_error')} ({detail})"
-        if response.status_code == 415:
-            return None, f"{t(lang_for_errors, 'unsupported_file_error')} ({detail})"
+            return None, f"Please provide a message to check. ({detail})"
         if response.status_code == 422:
-            return None, (
-                f"The screenshot could not be read automatically. {detail}"
-            )
+            return None, f"The submitted message could not be processed. ({detail})"
         return None, f"The checker returned an error (HTTP {response.status_code}): {detail}"
 
     try:
@@ -483,12 +461,12 @@ def normalize_next_steps(raw_steps: Any, lang: str) -> list[str]:
     return steps[:2]
 
 
-def verdict_display_text(verdict: str, lang: str) -> tuple[str, str]:
-    """Return icon and localized verdict label."""
+def verdict_meta(verdict: str, lang: str) -> tuple[str, str, str]:
+    """Return icon, dot indicator, and localized verdict label."""
     normalized = (verdict or "SKETCHY").upper()
     style = VERDICT_STYLES.get(normalized, VERDICT_STYLES["SKETCHY"])
     label = style.get(lang, style["en"])
-    return style["icon"], label
+    return style["icon"], style["dot"], label
 
 
 def format_seen_count_text(seen_count: int, lang: str) -> str:
@@ -504,7 +482,7 @@ def format_seen_count_text(seen_count: int, lang: str) -> str:
 def build_audio_script(result: dict[str, Any], lang: str) -> str:
     """Compose a calm spoken readout of verdict, summary, red flags, and next steps."""
     verdict = str(result.get("verdict", "SKETCHY")).upper()
-    _, verdict_label = verdict_display_text(verdict, lang)
+    _, _, verdict_label = verdict_meta(verdict, lang)
     summary = str(result.get("summary", "")).strip()
     red_flags = [
         str(item).strip()
@@ -543,48 +521,202 @@ def generate_tts_audio(text: str, lang: str) -> tuple[bytes | None, str | None]:
         return None, str(exc)
 
 
+WHATSAPP_TEXT: dict[str, dict[str, Any]] = {
+    "en": {
+        "header": "Plain-Language Scam Checker",
+        "verdict_label": "Verdict",
+        "verdict_descriptions": {
+            "SCAM": "SCAM - Likely fraud. Do not reply, click links, or send money.",
+            "SKETCHY": "SKETCHY - Suspicious message. Please verify before acting.",
+            "SAFE": "SAFE - No obvious scam signs found, but stay careful.",
+        },
+        "summary_label": "Summary",
+        "masked_preview_label": "Masked preview",
+        "repeat_label": "Previous matching checks",
+        "repeat_zero": "0 previous matches (first time seen).",
+        "repeat_one": "1 previous match (excluding this check).",
+        "repeat_many": "{count} previous matches (excluding this check).",
+        "next_steps_label": "Next steps",
+        "default_next_steps": [
+            "Do not click unfamiliar links or share any OTP, PIN, or password.",
+            "Verify directly with the official organization or a trusted family member.",
+        ],
+        "safe_caution": (
+            "Note: No checker can guarantee a message is 100% safe. "
+            "Never share an OTP, PIN, or password."
+        ),
+    },
+    "bn": {
+        "header": "সহজ ভাষায় প্রতারণা যাচাইকারী",
+        "verdict_label": "ফলাফল",
+        "verdict_descriptions": {
+            "SCAM": "SCAM - সম্ভাব্য প্রতারণা। উত্তর দেবেন না, লিংকে ক্লিক করবেন না বা টাকা পাঠাবেন না।",
+            "SKETCHY": "SKETCHY - সন্দেহজনক মেসেজ। কোনো পদক্ষেপ নেওয়ার আগে যাচাই করুন।",
+            "SAFE": "SAFE - স্পষ্ট প্রতারণার লক্ষণ পাওয়া যায়নি, তবে সতর্ক থাকুন।",
+        },
+        "summary_label": "সারসংক্ষেপ",
+        "masked_preview_label": "মাস্ক করা প্রিভিউ",
+        "repeat_label": "আগের মিলের সংখ্যা",
+        "repeat_zero": "আগে ০ বার দেখা গেছে (এই প্রথমবার)।",
+        "repeat_one": "আগে ১ বার দেখা গেছে (এই যাচাই বাদে)।",
+        "repeat_many": "আগে {count} বার দেখা গেছে (এই যাচাই বাদে)।",
+        "next_steps_label": "পরবর্তী করণীয়",
+        "default_next_steps": [
+            "অচেনা লিংকে ক্লিক করবেন না এবং কোনো OTP, PIN বা পাসওয়ার্ড শেয়ার করবেন না।",
+            "সরাসরি অফিসিয়াল সংস্থা বা বিশ্বস্ত পরিবারের সদস্যের সঙ্গে যাচাই করুন।",
+        ],
+        "safe_caution": (
+            "দ্রষ্টব্য: কোনো যাচাইকারীই ১০০% নিরাপত্তার নিশ্চয়তা দিতে পারে না। "
+            "কখনও OTP, PIN বা পাসওয়ার্ড শেয়ার করবেন না।"
+        ),
+    },
+    "hi": {
+        "header": "आसान भाषा में स्कैम चेकर",
+        "verdict_label": "परिणाम",
+        "verdict_descriptions": {
+            "SCAM": "SCAM - संभावित धोखाधड़ी। जवाब न दें, लिंक पर क्लिक न करें और पैसे न भेजें।",
+            "SKETCHY": "SKETCHY - संदिग्ध मैसेज। कोई भी कदम उठाने से पहले पुष्टि करें।",
+            "SAFE": "SAFE - कोई स्पष्ट ठगी का संकेत नहीं मिला, फिर भी सावधान रहें।",
+        },
+        "summary_label": "सारांश",
+        "masked_preview_label": "मास्क किया गया प्रीव्यू",
+        "repeat_label": "पिछले मिलान",
+        "repeat_zero": "पहले 0 बार देखा गया (पहली बार)।",
+        "repeat_one": "पहले 1 बार देखा जा चुका है (इस जांच को छोड़कर)।",
+        "repeat_many": "पहले {count} बार देखा जा चुका है (इस जांच को छोड़कर)।",
+        "next_steps_label": "अगले कदम",
+        "default_next_steps": [
+            "अनजान लिंक पर क्लिक न करें और कोई OTP, PIN या पासवर्ड साझा न करें।",
+            "सीधे आधिकारिक संस्था या किसी विश्वसनीय परिवारजन से पुष्टि करें।",
+        ],
+        "safe_caution": (
+            "नोट: कोई भी चेकर किसी मैसेज के 100% सुरक्षित होने की गारंटी नहीं दे सकता। "
+            "कभी भी OTP, PIN या पासवर्ड साझा न करें।"
+        ),
+    },
+}
+
+
 def build_whatsapp_share_url(result: dict[str, Any], lang: str) -> str:
-    """Create a URL-encoded WhatsApp share link using ONLY masked data."""
+    """Create a UTF-8 URL-encoded WhatsApp share link using ONLY masked data."""
+    share_lang = lang if lang in WHATSAPP_TEXT else "en"
+    copy = WHATSAPP_TEXT[share_lang]
+    result_lang = str(result.get("language", share_lang)).strip().lower()
+    same_language = result_lang == share_lang
+
     verdict = str(result.get("verdict", "SKETCHY")).upper()
-    icon, verdict_label = verdict_display_text(verdict, lang)
+    if verdict not in copy["verdict_descriptions"]:
+        verdict = "SKETCHY"
+    verdict_desc = str(copy["verdict_descriptions"][verdict])
+
     masked_preview = str(result.get("masked_preview", "")).strip()
     seen_count = max(0, int(result.get("seen_count", 0) or 0))
-    summary = str(result.get("summary", "")).strip()
-    next_steps = normalize_next_steps(result.get("next_steps"), lang)
+    if seen_count == 0:
+        repeat_text = str(copy["repeat_zero"])
+    elif seen_count == 1:
+        repeat_text = str(copy["repeat_one"])
+    else:
+        repeat_text = str(copy["repeat_many"]).format(count=seen_count)
+
+    if same_language:
+        raw_summary = str(result.get("summary", "")).strip()
+        next_steps = normalize_next_steps(result.get("next_steps"), share_lang)
+    else:
+        raw_summary = ""
+        next_steps = list(copy["default_next_steps"])[:2]
 
     lines = [
-        f"{icon} {t(lang, 'title')}",
-        f"{t(lang, 'results_heading')}: {verdict_label}",
+        f"[{verdict}] {copy['header']}",
+        f"{copy['verdict_label']}: {verdict_desc}",
     ]
-    if summary:
-        lines.append(summary)
+    if raw_summary:
+        lines.append(f"{copy['summary_label']}: {raw_summary}")
     if masked_preview:
-        lines.append(f"{t(lang, 'masked_preview_label')}: {masked_preview}")
-    lines.append(f"{t(lang, 'seen_count_label')}: {format_seen_count_text(seen_count, lang)}")
+        lines.append(f"{copy['masked_preview_label']}: {masked_preview}")
+    lines.append(f"{copy['repeat_label']}: {repeat_text}")
+    lines.append(f"{copy['next_steps_label']}:")
     lines.append(f"1. {next_steps[0]}")
     lines.append(f"2. {next_steps[1]}")
     if verdict == "SAFE":
-        lines.append(t(lang, "safe_caution"))
+        lines.append(str(copy["safe_caution"]))
 
-    encoded_text = quote("\n".join(lines), safe="")
+    # Normalize line endings and exclude unsupported control characters for reliable UTF-8 sharing.
+    share_text = "\n".join(line.replace("\r", " ").strip() for line in lines if line.strip())
+    encoded_text = quote(share_text, safe="", encoding="utf-8")
     return f"https://wa.me/?text={encoded_text}"
 
 
-def render_verdict_banner(verdict: str, lang: str) -> None:
-    """Render a prominent, high-contrast native Streamlit verdict banner."""
-    normalized = (verdict or "SKETCHY").upper()
-    icon, label = verdict_display_text(normalized, lang)
-    banner_text = f"{icon} {label}"
-    if normalized == "SCAM":
-        st.error(banner_text)
-    elif normalized == "SAFE":
-        st.success(banner_text)
+def clear_all_state() -> None:
+    """Reset message input, analysis results, errors, and cached audio."""
+    st.session_state["message_input"] = ""
+    st.session_state["pending_toast"] = "toast_cleared"
+    st.session_state.pop("last_result", None)
+    st.session_state.pop("last_error", None)
+    st.session_state.pop("audio_cache_key", None)
+    st.session_state.pop("audio_cache_bytes", None)
+    st.session_state.pop("audio_cache_error", None)
+
+
+def render_header(selected_lang: str) -> None:
+    """Render shield branding, title, language selector, privacy badge, and health."""
+    with st.container(border=True):
+        top_brand, top_lang = st.columns([3, 2], vertical_alignment="center")
+        with top_brand:
+            st.title(f"🛡️ {t(selected_lang, 'title')}")
+        with top_lang:
+            st.caption("Language / ভাষা / भाषा")
+            st.radio(
+                "Language / ভাষা / भाषा",
+                options=list(LANGUAGE_OPTIONS.keys()),
+                format_func=lambda code: LANGUAGE_OPTIONS[code],
+                horizontal=True,
+                label_visibility="collapsed",
+                key="selected_language",
+            )
+
+        active_lang = st.session_state["selected_language"]
+        st.write(t(active_lang, "subtitle"))
+        st.caption(f"🔒 {t(active_lang, 'privacy_badge')}")
+
+    is_healthy, health_data, health_error = check_backend_health()
+    if is_healthy and health_data is not None:
+        mock_mode = bool(health_data.get("mock_mode", False))
+        if not mock_mode:
+            st.success(f"🟢 {t(active_lang, 'status_connected')}")
     else:
-        st.warning(banner_text)
+        if health_error == "connection_error":
+            st.error(t(active_lang, "status_offline"))
+        else:
+            st.warning(f"{t(active_lang, 'status_offline')} ({health_error})")
+
+
+def render_verdict_hero(
+    verdict: str,
+    summary: str,
+    display_lang: str,
+    ui_lang: str,
+) -> None:
+    """Render SAFE / SKETCHY / SCAM as the visual centerpiece."""
+    icon, _, label = verdict_meta(verdict, display_lang)
+    with st.container(border=True):
+        st.caption(t(ui_lang, "results_heading"))
+        st.header(f"{icon} {verdict}")
+        if verdict == "SCAM":
+            st.error(label)
+        elif verdict == "SAFE":
+            st.success(label)
+            st.info(t(display_lang, "safe_caution"))
+        else:
+            st.warning(label)
+
+        if summary:
+            st.divider()
+            st.subheader(t(ui_lang, "summary_label"))
+            st.write(summary)
 
 
 def render_result_section(result: dict[str, Any], ui_lang: str) -> None:
-    """Display analysis results cleanly using native Streamlit components."""
+    """Display the polished safety report using native Streamlit containers."""
     result_lang = str(result.get("language", ui_lang))
     display_lang = result_lang if result_lang in LANGUAGE_OPTIONS else ui_lang
     verdict = str(result.get("verdict", "SKETCHY")).upper()
@@ -603,103 +735,130 @@ def render_result_section(result: dict[str, Any], ui_lang: str) -> None:
     )
 
     st.divider()
-    st.header(t(ui_lang, "results_heading"))
+    render_verdict_hero(verdict, summary, display_lang, ui_lang)
 
+    # Red flags section: each warning in its own readable native callout
     with st.container(border=True):
-        st.subheader(f"{verdict}")
-        render_verdict_banner(verdict, display_lang)
-
-        if verdict == "SAFE":
-            st.info(t(display_lang, "safe_caution"))
-
-        if summary:
-            st.subheader(t(ui_lang, "summary_label"))
-            st.write(summary)
-
-        st.subheader(t(ui_lang, "red_flags_label"))
+        st.subheader(f"🚩 {t(ui_lang, 'red_flags_label')}")
         if red_flags:
             for flag in red_flags:
-                st.markdown(f"- {flag}")
+                if verdict == "SCAM":
+                    st.warning(f"⚠️ {flag}")
+                else:
+                    st.info(f"ℹ️ {flag}")
         else:
-            st.write(t(ui_lang, "no_red_flags"))
+            st.info(t(ui_lang, "no_red_flags"))
 
-        st.subheader(t(ui_lang, "next_steps_label"))
-        st.markdown(f"1. **{next_steps[0]}**")
-        st.markdown(f"2. **{next_steps[1]}**")
+    # Next steps: exactly two prominent numbered cards
+    with st.container(border=True):
+        st.subheader(f"🧭 {t(ui_lang, 'next_steps_label')}")
+        step_col_1, step_col_2 = st.columns(2)
+        with step_col_1:
+            with st.container(border=True):
+                st.caption(f"1️⃣ {t(ui_lang, 'step_label').format(num=1)}")
+                st.write(f"**{next_steps[0]}**")
+        with step_col_2:
+            with st.container(border=True):
+                st.caption(f"2️⃣ {t(ui_lang, 'step_label').format(num=2)}")
+                st.write(f"**{next_steps[1]}**")
 
-        if masked_preview:
-            st.subheader(t(ui_lang, "masked_preview_label"))
-            st.code(masked_preview, language=None)
-
-        st.divider()
-        col_count, col_source = st.columns(2)
-        with col_count:
+    # Repeat counter, analysis source, and masked preview
+    with st.container(border=True):
+        metric_col, source_col = st.columns([2, 2])
+        with metric_col:
             st.metric(
-                label=t(ui_lang, "seen_count_label"),
+                label=f"🔁 {t(ui_lang, 'seen_count_label')}",
                 value=seen_count,
                 help=t(ui_lang, "seen_count_help"),
             )
             st.caption(format_seen_count_text(seen_count, ui_lang))
-        with col_source:
+        with source_col:
             st.caption(t(ui_lang, "source_label"))
-            st.write(f"**{source}** — {source_desc}")
+            st.write(f"**{source.upper()}**")
+            st.caption(source_desc)
 
-    # Audio readout (gTTS)
-    st.subheader(t(ui_lang, "audio_label"))
-    audio_script = build_audio_script(result, display_lang)
-    audio_cache_key = f"{verdict}|{display_lang}|{masked_preview}|{seen_count}|{summary}"
-    cached_key = st.session_state.get("audio_cache_key")
-    cached_bytes = st.session_state.get("audio_cache_bytes")
+        if masked_preview:
+            st.divider()
+            st.caption(f"🔒 {t(ui_lang, 'masked_preview_label')}")
+            st.code(masked_preview, language=None)
 
-    if st.button(t(ui_lang, "audio_button"), use_container_width=True):
-        with st.spinner(t(ui_lang, "audio_spinner")):
-            audio_bytes, tts_error = generate_tts_audio(audio_script, display_lang)
-        if audio_bytes is not None:
-            st.session_state["audio_cache_key"] = audio_cache_key
-            st.session_state["audio_cache_bytes"] = audio_bytes
-            st.session_state["audio_cache_error"] = None
-            cached_key = audio_cache_key
-            cached_bytes = audio_bytes
-        else:
-            st.session_state["audio_cache_key"] = audio_cache_key
-            st.session_state["audio_cache_bytes"] = None
-            st.session_state["audio_cache_error"] = tts_error
+    # Audio readout & WhatsApp sharing panel
+    st.subheader(t(ui_lang, "listen_share_heading"))
+    audio_col, share_col = st.columns(2)
 
-    if cached_key == audio_cache_key and cached_bytes:
-        st.audio(cached_bytes, format="audio/mp3")
-    elif (
-        cached_key == audio_cache_key
-        and st.session_state.get("audio_cache_error") is not None
-    ):
-        st.warning(t(ui_lang, "audio_unavailable"))
-        st.caption(f"Details: {st.session_state['audio_cache_error']}")
+    with audio_col:
+        with st.container(border=True):
+            st.write(f"**🔊 {t(ui_lang, 'audio_label')}**")
+            st.caption(t(ui_lang, "audio_caption"))
+            audio_script = build_audio_script(result, display_lang)
+            audio_cache_key = (
+                f"{verdict}|{display_lang}|{masked_preview}|{seen_count}|{summary}"
+            )
+            cached_key = st.session_state.get("audio_cache_key")
+            cached_bytes = st.session_state.get("audio_cache_bytes")
 
-    # WhatsApp sharing (masked content only)
-    st.subheader(t(ui_lang, "whatsapp_label"))
-    st.caption(t(ui_lang, "whatsapp_note"))
-    whatsapp_url = build_whatsapp_share_url(result, display_lang)
-    st.link_button(
-        t(ui_lang, "whatsapp_button"),
-        url=whatsapp_url,
-        use_container_width=True,
-    )
+            if st.button(
+                t(ui_lang, "audio_button"),
+                use_container_width=True,
+                key="generate_audio_btn",
+            ):
+                with st.spinner(t(ui_lang, "audio_spinner")):
+                    audio_bytes, tts_error = generate_tts_audio(
+                        audio_script, display_lang
+                    )
+                if audio_bytes is not None:
+                    st.session_state["audio_cache_key"] = audio_cache_key
+                    st.session_state["audio_cache_bytes"] = audio_bytes
+                    st.session_state["audio_cache_error"] = None
+                    cached_key = audio_cache_key
+                    cached_bytes = audio_bytes
+                    st.toast(t(ui_lang, "toast_audio_ready"), icon="🔊")
+                else:
+                    st.session_state["audio_cache_key"] = audio_cache_key
+                    st.session_state["audio_cache_bytes"] = None
+                    st.session_state["audio_cache_error"] = tts_error
+
+            if cached_key == audio_cache_key and cached_bytes:
+                st.audio(cached_bytes, format="audio/mp3")
+            elif (
+                cached_key == audio_cache_key
+                and st.session_state.get("audio_cache_error") is not None
+            ):
+                st.warning(t(ui_lang, "audio_unavailable"))
+                st.caption(f"Details: {st.session_state['audio_cache_error']}")
+
+    with share_col:
+        with st.container(border=True):
+            st.write(f"**💬 {t(ui_lang, 'whatsapp_label')}**")
+            st.caption(t(ui_lang, "whatsapp_note"))
+            whatsapp_url = build_whatsapp_share_url(result, ui_lang)
+            st.link_button(
+                t(ui_lang, "whatsapp_button"),
+                url=whatsapp_url,
+                use_container_width=True,
+            )
 
 
 def render_history_section(ui_lang: str) -> None:
-    """Display recent masked checks from GET /recent."""
+    """Display polished recent masked submission cards from GET /recent."""
     st.divider()
     st.header(t(ui_lang, "history_heading"))
 
-    col_limit, col_refresh = st.columns([2, 1])
-    with col_limit:
+    ctrl_limit, ctrl_refresh = st.columns([3, 1], vertical_alignment="bottom")
+    with ctrl_limit:
         limit = st.selectbox(
             t(ui_lang, "history_limit_label"),
             options=[5, 10, 20],
             index=1,
+            key="history_limit",
         )
-    with col_refresh:
-        st.write("")
-        st.button(t(ui_lang, "history_refresh"), use_container_width=True)
+    with ctrl_refresh:
+        if st.button(
+            t(ui_lang, "history_refresh"),
+            use_container_width=True,
+            key="refresh_history_btn",
+        ):
+            st.toast(t(ui_lang, "toast_history_refreshed"), icon="🔄")
 
     items, error = fetch_recent_submissions(limit=limit)
     if error:
@@ -715,7 +874,7 @@ def render_history_section(ui_lang: str) -> None:
 
     for item in items:
         verdict = str(item.get("verdict", "SKETCHY")).upper()
-        icon, _ = verdict_display_text(verdict, ui_lang)
+        _, dot, _ = verdict_meta(verdict, ui_lang)
         item_lang = str(item.get("language", "en"))
         lang_name = LANGUAGE_OPTIONS.get(item_lang, item_lang)
         masked_preview = str(item.get("masked_preview", "")).strip()
@@ -723,24 +882,22 @@ def render_history_section(ui_lang: str) -> None:
         created_at = format_timestamp(item.get("created_at"))
 
         with st.container(border=True):
-            header_col, meta_col = st.columns([2, 2])
-            with header_col:
-                st.write(f"**{icon} {verdict}** ({lang_name})")
-            with meta_col:
-                st.caption(
-                    f"{created_at} • {t(ui_lang, 'history_previous_matches')}: {seen_count}"
-                )
-            st.write(masked_preview if masked_preview else "(No preview text)")
+            col_title, col_time, col_repeat = st.columns(
+                [2, 2, 1], vertical_alignment="center"
+            )
+            with col_title:
+                st.write(f"**{dot} {verdict}**")
+                st.caption(lang_name)
+            with col_time:
+                st.caption(created_at)
+            with col_repeat:
+                st.caption(t(ui_lang, "history_previous_matches"))
+                st.write(f"**{seen_count}**")
 
-
-def clear_all_state() -> None:
-    """Clear input text, last result, errors, and cached audio before rerun."""
-    st.session_state["message_input"] = ""
-    st.session_state.pop("last_result", None)
-    st.session_state.pop("last_error", None)
-    st.session_state.pop("audio_cache_key", None)
-    st.session_state.pop("audio_cache_bytes", None)
-    st.session_state.pop("audio_cache_error", None)
+            st.code(
+                masked_preview if masked_preview else "(No preview text)",
+                language=None,
+            )
 
 
 def main() -> None:
@@ -756,93 +913,70 @@ def main() -> None:
     if "message_input" not in st.session_state:
         st.session_state["message_input"] = ""
 
-    # Language selector at the top for immediate accessibility
-    selected_lang = st.radio(
-        "Language / ভাষা / भाषा",
-        options=list(LANGUAGE_OPTIONS.keys()),
-        format_func=lambda code: LANGUAGE_OPTIONS[code],
-        horizontal=True,
-        key="selected_language",
-    )
+    pending_toast = st.session_state.pop("pending_toast", None)
+    if pending_toast:
+        st.toast(t(st.session_state["selected_language"], pending_toast), icon="🧹")
 
-    st.title(f"🛡️ {t(selected_lang, 'title')}")
-    st.write(t(selected_lang, "subtitle"))
-    st.caption(t(selected_lang, "privacy_note"))
+    render_header(st.session_state["selected_language"])
+    selected_lang = st.session_state["selected_language"]
 
-    # Backend health status
-    is_healthy, health_data, health_error = check_backend_health()
-    mock_mode = False
-    if is_healthy and health_data is not None:
-        mock_mode = bool(health_data.get("mock_mode", False))
-        if mock_mode:
-            st.info(f"ℹ️ {t(selected_lang, 'status_mock')}")
-        else:
-            st.success(f"🟢 {t(selected_lang, 'status_connected')}")
-    else:
-        if health_error == "connection_error":
-            st.error(t(selected_lang, "status_offline"))
-        else:
-            st.warning(f"{t(selected_lang, 'status_offline')} ({health_error})")
+    # Input Panel (text-only MVP)
+    with st.container(border=True):
+        st.subheader(t(selected_lang, "input_heading"))
+        st.caption(t(selected_lang, "input_caption"))
 
-    st.divider()
-    st.header(t(selected_lang, "input_heading"))
+        message_text = st.text_area(
+            label=t(selected_lang, "message_label"),
+            placeholder=t(selected_lang, "message_placeholder"),
+            height=200,
+            key="message_input",
+        )
 
-    message_text = st.text_area(
-        label=t(selected_lang, "message_label"),
-        placeholder=t(selected_lang, "message_placeholder"),
-        height=180,
-        key="message_input",
-    )
-
-    uploaded_file = st.file_uploader(
-        label=t(selected_lang, "upload_label"),
-        type=ALLOWED_EXTENSIONS,
-        accept_multiple_files=False,
-    )
-
-    if uploaded_file is not None:
-        if len(uploaded_file.getvalue()) > MAX_IMAGE_BYTES:
-            st.error(t(selected_lang, "file_too_large_error"))
-        elif resolve_image_mime(uploaded_file) is None:
-            st.error(t(selected_lang, "unsupported_file_error"))
-        else:
-            st.image(
-                uploaded_file,
-                caption=t(selected_lang, "upload_preview_caption"),
+        btn_analyze, btn_clear = st.columns([3, 1])
+        with btn_analyze:
+            analyze_clicked = st.button(
+                f"🛡️ {t(selected_lang, 'analyze_button')}",
+                type="primary",
                 use_container_width=True,
+                key="analyze_btn",
             )
-
-    btn_check, btn_clear = st.columns([3, 1])
-    with btn_check:
-        analyze_clicked = st.button(
-            t(selected_lang, "analyze_button"),
-            type="primary",
-            use_container_width=True,
-        )
-    with btn_clear:
-        st.button(
-            t(selected_lang, "clear_button"),
-            use_container_width=True,
-            on_click=clear_all_state,
-        )
+        with btn_clear:
+            st.button(
+                t(selected_lang, "clear_button"),
+                use_container_width=True,
+                on_click=clear_all_state,
+                key="clear_btn",
+            )
 
     if analyze_clicked:
         st.session_state.pop("audio_cache_key", None)
         st.session_state.pop("audio_cache_bytes", None)
         st.session_state.pop("audio_cache_error", None)
-        with st.spinner(t(selected_lang, "analyzing_spinner")):
+
+        with st.status(t(selected_lang, "status_analyzing"), expanded=True) as status:
+            st.write(t(selected_lang, "status_sending"))
             result, error = analyze_submission(
                 message=message_text,
                 language=selected_lang,
-                uploaded_file=uploaded_file,
                 lang_for_errors=selected_lang,
             )
-        if error:
-            st.session_state["last_error"] = error
-            st.session_state.pop("last_result", None)
-        else:
-            st.session_state["last_result"] = result
-            st.session_state.pop("last_error", None)
+            if error:
+                status.update(
+                    label=t(selected_lang, "status_failed"),
+                    state="error",
+                    expanded=False,
+                )
+                st.session_state["last_error"] = error
+                st.session_state.pop("last_result", None)
+            else:
+                status.update(
+                    label=t(selected_lang, "status_done"),
+                    state="complete",
+                    expanded=False,
+                )
+                st.session_state["last_result"] = result
+                st.session_state.pop("last_error", None)
+                st.toast(t(selected_lang, "status_done"), icon="✅")
 
     if st.session_state.get("last_error"):
         st.error(st.session_state["last_error"])
