@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+backend/scams.db
+backend/scams.db-*
+*.sqlite
+*.sqlite3
+.pytest_cache/
+.streamlit/secrets.toml
+*.mp3
+.DS_Store
